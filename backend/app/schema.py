@@ -91,7 +91,6 @@ atendimento = Table('atendimento', metadata,
     fk('cpf_profissional_realiza', 'profissional_saude.cpf', nullable=True),
     fk('cpf_profissional_supervisiona', 'profissional_saude.cpf', nullable=True),
     fk('cpf_estagiario', 'estagiario.cpf', nullable=True),
-    fk('id_consulta', 'consulta.id_consulta', nullable=True),
     CheckConstraint('(' 
         '(cpf_profissional_realiza IS NOT NULL AND cpf_estagiario IS NULL AND cpf_profissional_supervisiona IS NULL) OR '
         '(cpf_profissional_realiza IS NULL AND cpf_estagiario IS NOT NULL AND cpf_profissional_supervisiona IS NOT NULL)'

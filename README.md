@@ -7,13 +7,13 @@ O projeto reúne cadastro de pacientes, profissionais, consultas, atendimentos, 
 
 ## Material de estudo e apresentação (versão ampliada)
 
-- **Guia técnico completo, 32 páginas:** `estudo/GUIA_COMPLETO_DE_ESTUDOS.pdf` (e versões editáveis `.docx` e `.md`). Abrange EER/Chen, 20 tabelas, 29 FKs, triggers, Q1–Q8 comentadas, API, arquitetura, Fedora, 50 perguntas de banca e exercícios com gabarito.
+- **Guia técnico atualizado:** [Guia de estudos em Markdown](estudo/GUIA_COMPLETO_DE_ESTUDOS.md), com EER/Chen, 20 tabelas, 28 restrições de FK, Q1–Q8, arquitetura e exercícios com gabarito. As versões PDF e DOCX registram a entrega anterior.
 - **Revisão rápida:** `estudo/CARTAO_DE_BOLSO.md`.
 - **Conferência operacional:** `estudo/CHECKLIST_APRESENTACAO.md`.
 - **Demonstração:** `docs/ROTEIRO_APRESENTACAO.md` e `docs/EXECUCAO_E_DEMONSTRACAO.md`.
 - **Consultas no terminal sem escrita no banco:** `bash scripts/CONSULTAS_TERMINAL_FEDORA.sh`.
 
-**Importante:** os XMLs draw.io nesta revisão permanecem **reconstruções**, não os diagramas originais; confirmar com os desenhos autênticos se disponíveis. A bateria Python local passou 16/16; PostgreSQL/Docker precisam ser testados no Fedora real.
+**Importante:** os XMLs draw.io nesta revisão permanecem **reconstruções**, não os diagramas originais; confirmar com os desenhos autênticos se disponíveis. Os relatórios e slides da entrega original podem descrever o modelo anterior. Consulte os XMLs, o dicionário e o esquema para a revisão atual.
 
 ## Onde estão os entregáveis
 
@@ -33,6 +33,7 @@ Os XMLs são editáveis no **https://app.diagrams.net/**, sem conversão de nota
 - `CONTATO_EMERGENCIA`: entidade fraca de `PACIENTE` no EER; `cpf_paciente` é **PK e FK** e permite no máximo um contato por paciente.
 - `MEDICO`, `FARMACEUTICO` e `ENFERMEIRO`: `cpf_profissional` é **PK e FK** da superclasse.
 - `AGENDAMENTO_PARAMETRO` e `PACIENTE_CONDICAO`: PKs compostas, sem ID artificial.
+- Consultas e atendimentos são eventos independentes, com vínculo próprio ao paciente pelo CPF. O prontuário permite acessar as consultas por paciente, em ordem da mais recente para a mais antiga.
 - `id_consulta`, `id_medicao`, `id_uso` e demais IDs de eventos/catálogos foram mantidos para identificar ocorrências distintas.
 
 ## Inicialização rápida no Fedora (um único script)
@@ -69,6 +70,16 @@ docker compose exec -T backend python -m app.check_postgres
 - A porta pode ser configurada em `.env` por `APP_PORT`.
 - Alternativa automática: `bash scripts/EXECUTAR_E_VALIDAR_FEDORA.sh` inicia serviços e registra a verificação em `evidencias/`.
 
+## Executar com Docker Desktop no Windows
+
+O [roteiro PowerShell](docs/EXECUCAO_E_DEMONSTRACAO.md#windows-com-powershell-e-docker-desktop)
+mostra como escolher uma porta livre, criar um projeto Compose isolado e carregar dados
+fictícios após confirmar o banco e o volume.
+
+A atualização de um PostgreSQL legado remove a referência opcional de atendimento à
+consulta e mantém os registros das duas tabelas. Faça um backup e planeje a atualização
+com o backend antigo parado. Veja [a migração no guia do backend](backend/README.md#atualizar-uma-base-postgresql-legada).
+
 ## Testes locais (sem Docker)
 
 ```bash
@@ -79,6 +90,10 @@ Esse script cria um `backend/.venv`, instala as dependências de teste, executa 
 
 Os testes automatizados usam um banco **SQLite auxiliar** com FKs ativadas. Isso não substitui o `app.check_postgres` nem a verificação do Compose no computador onde será apresentado.
 
+O [workflow de validação](.github/workflows/validacao.yml) executa os testes Python, verifica
+o JavaScript e os diagramas e valida a migração, as consultas SQL e o prontuário no Chromium
+contra um Compose descartável.
+
 ## Uso da API
 
 - `GET /api/meta` — estrutura e chaves das vinte relações
@@ -87,7 +102,8 @@ Os testes automatizados usam um banco **SQLite auxiliar** com FKs ativadas. Isso
 - `POST /api/{tabela}` — inclusão
 - `PUT/PATCH /api/{tabela}/{chave}` — alteração
 - `DELETE /api/{tabela}/{chave}` — exclusão sujeita às FKs
-- `GET /api/prontuario/{cpf}` — visão unificada por CPF
+- `GET /api/prontuario/{cpf}` — visão unificada por CPF. Use `incluir_consultas=false` para obter o resumo ao carregar o histórico paginado separadamente
+- `GET /api/prontuario/{cpf}/consultas?limit=10&offset=0` — histórico paginado por data, com o profissional e o estabelecimento
 - `GET /api/relatorios/*` — consultas agregadas e filtros acadêmicos
 
 Chaves compostas na rota são separadas por vírgula (ex.: `paciente_condicao/90000000001,1,2026-01-01`). Os exemplos estão em `backend/examples/requisicoes.http`.

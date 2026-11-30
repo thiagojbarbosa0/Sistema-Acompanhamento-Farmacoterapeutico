@@ -5,10 +5,10 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="c-1" value="GRUPO 3 • MODELO RELACIONAL • 20 TABELAS / 29 RESTRIÇÕES DE FK" style="text;html=1;fontStyle=1;fontSize=30;fontColor=#17324d;align=center;" vertex="1" parent="1">
+        <mxCell id="c-1" value="GRUPO 3 • MODELO RELACIONAL • 20 TABELAS / 28 RESTRIÇÕES DE FK" style="text;html=1;fontStyle=1;fontSize=30;fontColor=#17324d;align=center;" vertex="1" parent="1">
           <mxGeometry x="65" y="35" width="2080" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="c-2" value="Construído do esquema SQLAlchemy da entrega: colunas, chaves primárias e 31 ligações individuais das FKs." style="text;html=1;fontSize=17;fontColor=#64748b;align=center;" vertex="1" parent="1">
+        <mxCell id="c-2" value="Construído do esquema SQLAlchemy da entrega: colunas, chaves primárias e 30 ligações individuais das FKs." style="text;html=1;fontSize=17;fontColor=#64748b;align=center;" vertex="1" parent="1">
           <mxGeometry x="80" y="110" width="2050" height="50" as="geometry" />
         </mxCell>
         <mxCell id="c-3" value="Legenda: &lt;b&gt;campo sublinhado = PK&lt;/b&gt;   |   seta contínua = FK obrigatória   |   seta tracejada = FK opcional   |   pares de setas representam FKs compostas." style="text;html=1;fontSize=17;fontColor=#334155;" vertex="1" parent="1">
@@ -82,9 +82,6 @@
         </mxCell>
         <mxCell id="c-118" value="cpf_estagiario" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacingLeft=13;fillColor=#ffffff;strokeColor=#e1e7ed;fontSize=13;fontColor=#193045;" vertex="1" parent="1">
           <mxGeometry x="1120" y="676" width="425" height="23" as="geometry" />
-        </mxCell>
-        <mxCell id="c-119" value="id_consulta" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacingLeft=13;fillColor=#f3f6fa;strokeColor=#e1e7ed;fontSize=13;fontColor=#193045;" vertex="1" parent="1">
-          <mxGeometry x="1120" y="699" width="425" height="23" as="geometry" />
         </mxCell>
         <mxCell id="c-120" value="CONDICAO_SAUDE" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=#183c5a;strokeColor=#183c5a;fontColor=#ffffff;fontStyle=1;fontSize=18;spacingLeft=12;" vertex="1" parent="1">
           <mxGeometry x="90" y="1230" width="435" height="48" as="geometry" />
@@ -513,9 +510,6 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="fk-262" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=12;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#7893ad;opacity=62;dashed=1;dashPattern=8 6;" edge="1" parent="1" source="c-118" target="c-152">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="fk-263" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=12;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#7893ad;opacity=62;dashed=1;dashPattern=8 6;" edge="1" parent="1" source="c-119" target="c-125">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="fk-264" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=12;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#7893ad;opacity=62;" edge="1" parent="1" source="c-165" target="c-106">

@@ -1,5 +1,7 @@
 # Registro técnico de correção e validação (18/11/2026)
 
+> Registro da revisão anterior. Para a modelagem atual e a migração de consultas, consulte o [guia do backend](../backend/README.md).
+
 ## 1. Falha de inicialização corrigida
 
 No arquivo `backend/app/db.py`, `initialize()` enviava `CREATE FUNCTION ... RAISE EXCEPTION 'Profissional % inexistente'` usando `conn.exec_driver_sql(executable)`. O driver psycopg (paramstyle `pyformat`) interpretava o caractere `%` e interrompia o `lifespan` da aplicação com `incomplete placeholder: '%'`. A execução mudou para `conn.execute(text(executable))`, de forma que o compilador SQLAlchemy gere `%%` para o driver, mantendo o SQL PL/pgSQL original.

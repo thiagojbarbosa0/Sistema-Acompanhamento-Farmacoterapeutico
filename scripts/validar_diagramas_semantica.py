@@ -41,11 +41,28 @@ def check_eer():
     assert any(c.get('value') == 'Utiliza' and 'rhombus' in c.get('style','') for c in vertices.values())
     assert sum('rhombus' in c.get('style','') for c in vertices.values()) >= 20
     by_value={caption(c):c for c in vertices.values()}
+    neighbors = {cell_id: set() for cell_id in vertices}
+    for edge in edges:
+        source, target = edge.get('source'), edge.get('target')
+        neighbors[source].add(target)
+        neighbors[target].add(source)
+    consultation = by_value['CONSULTA'].get('id')
+    encounter = by_value['ATENDIMENTO'].get('id')
+    assert encounter not in neighbors[consultation]
+    assert not (neighbors[consultation] & neighbors[encounter]), 'Vínculo CONSULTA–ATENDIMENTO no EER'
     # Contato de emergência: entidade fraca (retângulo duplo) + relacionamento identificador (losango duplo)
     contato,ident=by_value['CONTATO_EMERGENCIA'],by_value['Contato de']
     assert 'double=1' in contato.get('style','') and 'double=1' in ident.get('style','') and 'rhombus' in ident.get('style','')
     def link(a,b):
         return next(e for e in edges if {e.get('source'),e.get('target')}=={a.get('id'),b.get('id')})
+    for relationship, event, owner in (
+        ('Realiza', 'CONSULTA', 'PACIENTE'),
+        ('Responsável', 'CONSULTA', 'PROFISSIONAL_SAUDE'),
+        ('Ocorre em', 'CONSULTA', 'ESTABELECIMENTO_SAUDE'),
+        ('Recebe', 'ATENDIMENTO', 'PACIENTE'),
+    ):
+        assert 'shape=link' in link(by_value[relationship], by_value[event]).get('style', '')
+        assert 'shape=link' not in link(by_value[relationship], by_value[owner]).get('style', '')
     assert 'shape=link' in link(ident,contato).get('style',''), 'Participação total da entidade fraca'
     assert 'shape=link' not in link(ident,by_value['PACIENTE']).get('style','')
     assert 'contato_emergencia' not in by_value, 'Contato não pode mais ser atributo composto'
@@ -92,8 +109,7 @@ def check_relational():
         actual.append((owner[source],caption(vertices[source]).lower(),owner[target],caption(vertices[target]).lower()))
     assert len(actual)==len(set(actual)), 'Setas FK repetidas'
     assert set(actual)==expected, ('FKs faltantes',expected-set(actual),'FKs extras',set(actual)-expected)
-    assert len(actual)==31, 'Rever FKs, inclusive as compostas em medição clínica'
-    print('Relacional: 20 relações, PKs e atributos conferidos, 31 de 31 setas FK coerentes com SQLAlchemy.')
+    print(f'Relacional: {len(titles)} relações, PKs e atributos conferidos, {len(actual)} setas FK coerentes com SQLAlchemy.')
 
 if __name__=='__main__':
     check_eer()

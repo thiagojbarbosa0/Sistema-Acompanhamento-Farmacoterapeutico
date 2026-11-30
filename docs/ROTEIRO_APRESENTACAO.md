@@ -30,16 +30,16 @@
 4. Mostrar `\d atendimento`: o CHECK de executor.
 5. Mostrar `\d medicao_clinica`: as duas FKs compostas.
 6. Executar `backend/sql/03_consultas_academicas.sql` (todas) ou selecionar Q5 e explicar LEFT JOIN/COUNT.
-7. Se houver tempo, abrir `/api/prontuario/00000000001` (CPF exclusivamente fictício).
+7. Abrir o prontuário de Marina e mostrar as consultas com data, profissional e local. Para demonstrar a independência, registrar uma consulta para Rafael, cujo seed inicial tem zero atendimentos.
 
 ## Perguntas antecipadas
 
 - **Contato fraco:** por que PK = FK e não um ID separado?
 - **Condição recorrente:** por que `data_inicio` na PK?
 - **Medição:** por que duas FKs compostas e `id_agendamento` anulável?
-- **Atendimento:** por que CHECK e triggers, em vez de somente cardinalidade?
+- **Atendimento:** como o CHECK distingue atendimento direto e supervisionado? Como consulta e atendimento chegam ao prontuário pelo CPF?
 - **Modelo versus execução:** qual regra do EER ainda não é imposta pelo banco? A participação total de `Contém` é a principal ressalva.
 
 ## Honestidade técnica e originalidade
 
-Os XMLs editáveis que acompanham esta versão foram reconstruídos, pois os arquivos originais não vieram no ZIP recebido. Conferir com artefatos genuínos antes da entrega final. Os 16 testes Python locais passaram no ambiente de revisão, mas a integração Docker/PostgreSQL precisa de validação ao vivo no Fedora. Apenas dados fictícios devem ser mostrados.
+Os XMLs editáveis que acompanham esta versão foram reconstruídos, pois os arquivos originais não vieram no ZIP recebido. Conferir com artefatos genuínos antes da entrega final. O workflow do projeto cobre API, PostgreSQL, migração, diagramas e o fluxo no Chromium. Confira a porta e a saúde da stack no ambiente da apresentação. Apenas dados fictícios devem ser mostrados.

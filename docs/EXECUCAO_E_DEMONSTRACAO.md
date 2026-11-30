@@ -60,3 +60,62 @@ docker compose down
 ```
 
 Não utilizar `down -v` em operação normal. Nunca enviar `.env`, `.venv` e outros segredos.
+
+## Windows com PowerShell e Docker Desktop
+
+Abra o Docker Desktop em modo de contêineres Linux. Na raiz do checkout, verifique o Compose
+e escolha uma porta livre e um nome de projeto que ainda não esteja em uso. O navegador
+acessa somente o Nginx, publicado em loopback.
+
+```powershell
+docker compose version
+docker info --format '{{.OSType}}'
+$porta = 18081
+$projeto = 'farmaco-demo-win'
+if (Get-NetTCPConnection -LocalPort $porta -State Listen -ErrorAction SilentlyContinue) {
+    throw "Porta $porta em uso. Escolha outra."
+}
+$projetosJson = docker compose ls --all --format json
+if ($LASTEXITCODE) { throw 'Não foi possível consultar o Docker Compose.' }
+$projetos = $projetosJson | ConvertFrom-Json
+if ($projetos.Name -contains $projeto) { throw 'Escolha outro nome de projeto.' }
+if (docker volume ls --format '{{.Name}}' | Where-Object { $_ -eq "${projeto}_pgdata" }) {
+    throw 'Escolha outro nome para evitar reutilizar um volume existente.'
+}
+foreach ($nome in 'APP_PORT','POSTGRES_DB','POSTGRES_USER','POSTGRES_PASSWORD') {
+    if (Test-Path "Env:$nome") { throw "Abra um terminal sem a variável $nome." }
+}
+$arquivo = Join-Path $env:TEMP "$projeto-$([guid]::NewGuid().ToString('N')).env"
+[IO.File]::WriteAllLines($arquivo, @(
+    "APP_PORT=$porta"
+    'POSTGRES_DB=farmaco_demo'
+    'POSTGRES_USER=farmaco_demo'
+    "POSTGRES_PASSWORD=$([guid]::NewGuid().ToString('N'))"
+), [Text.UTF8Encoding]::new($false))
+$compose = @('-p', $projeto, '--env-file', $arquivo)
+docker compose @compose up --build -d --wait --wait-timeout 120
+if ($LASTEXITCODE) { throw 'Falha ao iniciar. Consulte docker compose @compose logs.' }
+
+$prova = docker compose @compose exec -T db psql -X -U farmaco_demo -d farmaco_demo -Atc "SELECT current_database(), (SELECT count(*) FROM paciente);"
+if ($LASTEXITCODE -or $prova -ne 'farmaco_demo|0') { throw 'Banco fictício vazio não confirmado.' }
+docker compose @compose exec -T backend python -m app.seed_demo
+if ($LASTEXITCODE) { throw 'Falha na carga fictícia.' }
+Invoke-RestMethod "http://localhost:$porta/health"
+Start-Process "http://localhost:$porta"
+```
+
+Em **Painel geral → Prontuário do paciente**, selecione Marina e clique em **Consultar**
+para ver data, profissional, estabelecimento e especialidade. O prontuário de Rafael,
+no seed, começa sem consultas. O menu **Consultas** permite cadastrar uma diretamente
+para ele. Volte ao prontuário e confira a nova linha após recarregar.
+
+Na mesma sessão do PowerShell, verifique o PostgreSQL e execute as oito consultas SQL.
+
+```powershell
+$OutputEncoding = [Text.UTF8Encoding]::new($false)
+docker compose @compose exec -T backend python -m app.check_postgres
+Get-Content -Raw -Encoding utf8 backend/tests/postgres_migration.py | docker compose @compose exec -T backend python -
+Get-Content -Raw -Encoding utf8 backend/sql/03_consultas_academicas.sql | docker compose @compose exec -T db psql -X -v ON_ERROR_STOP=1 -U farmaco_demo -d farmaco_demo
+# Encerrar a demonstração, preservando o volume.
+docker compose @compose down
+```

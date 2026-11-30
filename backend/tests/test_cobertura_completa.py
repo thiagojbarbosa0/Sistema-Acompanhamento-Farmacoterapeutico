@@ -27,11 +27,10 @@ def test_crud_http_for_all_20_tables(client):
     e = insert('estagiario', nome_completo='Estagiária CRUD', cpf='55555555555',
                instituicao_ensino='Faculdade exemplo', curso_formacao='Farmácia')
     estab = insert('estabelecimento_saude', nome_estabelecimento='Hospital CRUD', tipo_atendimento='privado')
-    con = insert('consulta', data_realizacao='2026-11-03T09:00:00', cpf_paciente=p['cpf'],
+    insert('consulta', data_realizacao='2026-11-03T09:00:00', cpf_paciente=p['cpf'],
                  cpf_profissional=med_prof['cpf'], id_estabelecimento=estab['id_estabelecimento'])
     insert('atendimento', data_atendimento='2026-11-03T09:10:00', cpf_paciente=p['cpf'],
-           cpf_estagiario=e['cpf'], cpf_profissional_supervisiona=far_prof['cpf'],
-           id_consulta=con['id_consulta'])
+           cpf_estagiario=e['cpf'], cpf_profissional_supervisiona=far_prof['cpf'])
     tipo = insert('tipo_parametro', nome_tipo='Parâmetro exclusivo CRUD', unidade_medida='u')
     ag = insert('agendamento_medicao', data_prevista='2026-11-05', horario_previsto='11:15',
                 cpf_paciente=p['cpf'], cpf_profissional=far_prof['cpf'])

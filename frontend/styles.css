@@ -11,3 +11,10 @@
 .side-footer a:hover {color:#0d595a;}
 .side-footer #apiStatus {display:block; color:#607783; font-weight:650;}
 .status-dot.health-offline {background:#c75050;}
+
+.overview-panel { margin-top: 22px; }
+.history-pager { justify-content: flex-end; margin-top: 12px; }
+
+#consultationHistory table { white-space: normal; }
+#consultationHistory :is(th, td) { padding-inline: clamp(5px, 0.75vw, 15px); overflow-wrap: break-word; }
+@media (max-width: 900px) { #consultationHistory table { font-size: 11px; } }

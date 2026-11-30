@@ -4,8 +4,8 @@ Run INSIDE a healthy Compose stack: docker compose exec backend python -m app.ch
 """
 from datetime import date, datetime
 from uuid import uuid4
-from sqlalchemy import insert, update, select
-from sqlalchemy.exc import IntegrityError, DBAPIError
+from sqlalchemy import delete, inspect, insert, select, update
+from sqlalchemy.exc import DBAPIError
 from .db import engine, initialize
 from .schema import TABLES
 
@@ -14,6 +14,10 @@ def main():
     initialize()
     if engine.dialect.name != 'postgresql':
         raise SystemExit('Este teste requer PostgreSQL, não SQLite.')
+    schema = inspect(engine)
+    for table, other in (('consulta', 'atendimento'), ('atendimento', 'consulta')):
+        assert not any(fk['referred_table'] == other for fk in schema.get_foreign_keys(table))
+    assert 'id_consulta' not in {column['name'] for column in schema.get_columns('atendimento')}
     n=0
     # CPF-like eleven-digit synthetic strings; the database tests format length only.
     seed=str(uuid4().int % 10_000_000_000).zfill(10)
@@ -62,14 +66,17 @@ def main():
             loc=add('estabelecimento_saude',nome_estabelecimento='Estabelecimento Teste',tipo_atendimento='privado')
             con=add('consulta',data_realizacao=datetime(2026,10,27,9),cpf_paciente=pat1['cpf'],
                     cpf_profissional=pid,id_estabelecimento=loc['id_estabelecimento'])
-            rejected('Consulta de outro paciente no atendimento',lambda:add('atendimento',
-                    data_atendimento=datetime(2026,10,27,10),cpf_paciente=pat2['cpf'],
-                    cpf_profissional_realiza=pid,id_consulta=con['id_consulta']))
-            valid=add('atendimento',data_atendimento=datetime(2026,10,27,10),
-                      cpf_paciente=pat1['cpf'],cpf_profissional_realiza=pid,id_consulta=con['id_consulta'])
-            rejected('Troca de paciente em consulta já referenciada',lambda:conn.execute(
-                update(TABLES['consulta']).where(TABLES['consulta'].c.id_consulta==con['id_consulta'])
-                .values(cpf_paciente=pat2['cpf'])))
+            consultas = TABLES['consulta']
+            consulta_do_paciente = select(consultas.c.id_consulta).where(
+                consultas.c.cpf_paciente == pat1['cpf'])
+            assert conn.execute(consulta_do_paciente).scalars().all() == [con['id_consulta']]
+            add('atendimento', data_atendimento=datetime(2026,10,27,10),
+                cpf_paciente=pat1['cpf'], cpf_profissional_realiza=pid)
+            assert conn.execute(consulta_do_paciente).scalars().all() == [con['id_consulta']]
+            removed = conn.execute(delete(consultas).where(
+                consultas.c.id_consulta == con['id_consulta']).returning(consultas.c.id_consulta))
+            assert removed.scalar_one() == con['id_consulta']
+            print('OK - consulta independente, inclusive após registrar atendimento para o mesmo paciente.')
             t=add('tipo_parametro',nome_tipo='Teste clínico '+seed,unidade_medida='un',valor_ref_min=0,valor_ref_max=100)
             t2=add('tipo_parametro',nome_tipo='Outro teste '+seed,unidade_medida='un',valor_ref_min=0,valor_ref_max=100)
             ag=add('agendamento_medicao',data_prevista=date(2026,11,1),horario_previsto='11:00',
@@ -83,7 +90,7 @@ def main():
                 id_tipo_parametro=t['id_tipo_parametro'],id_agendamento=ag['id_agendamento']))
             rejected('Atendimento sem executor',lambda:add('atendimento',
                 data_atendimento=datetime(2026,11,1,11),cpf_paciente=pat1['cpf']))
-            assert n==8, n
+            assert n==6, n
             print(f'{n} regras críticas rejeitaram dados inválidos, como esperado.')
         finally:
             txn.rollback()

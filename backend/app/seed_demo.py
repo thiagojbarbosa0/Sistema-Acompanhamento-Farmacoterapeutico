@@ -27,13 +27,13 @@ def seed():
                 instituicao_ensino='Universidade Fictícia',curso_formacao='Farmácia')
         loc=put('estabelecimento_saude',nome_estabelecimento='Ambulatório de Demonstração',
                 cidade='Recife',estado='PE',tipo_estabelecimento='clínica',tipo_atendimento='público')
-        con=put('consulta',data_realizacao=datetime.now().replace(second=0,microsecond=0)-timedelta(days=2),
+        put('consulta',data_realizacao=datetime.now().replace(second=0,microsecond=0)-timedelta(days=2),
                 cpf_paciente=p['cpf'],cpf_profissional=pro['cpf'],
                 id_estabelecimento=loc['id_estabelecimento'],especialidade_medica='Acompanhamento clínico')
         put('atendimento',data_atendimento=datetime.now().replace(second=0,microsecond=0)-timedelta(days=2),
             observacoes='Exemplo de atendimento supervisionado; sem dados reais.',
             cpf_paciente=p['cpf'],cpf_estagiario=est['cpf'],
-            cpf_profissional_supervisiona=pro['cpf'],id_consulta=con['id_consulta'])
+            cpf_profissional_supervisiona=pro['cpf'])
         put('contato_emergencia',nome='Contato Exemplo',numero_telefone='(81) 90000-0005',
             relacao_paciente='irmã',cpf_paciente=p['cpf'])
         t=put('tipo_parametro',nome_tipo='Glicemia capilar (referência demonstrativa)',unidade_medida='mg/dL',

@@ -18,7 +18,7 @@ Este documento foi escrito para alguém que precisa **entender o projeto a ponto
 
 **Ordem de estudo:** capítulos 1–6 (conceitual e relacional), 7–10 (integridade e consultas), 11–13 (programa, testes, Fedora), 14–17 (demonstração, perguntas, exercícios e revisão). O apêndice contém o catálogo técnico completo, produzido a partir do esquema SQLAlchemy.
 
-**Sem confundir evidências:** `16 passed` significa que os 16 testes Python/SQLite passaram no ambiente em que foram executados. Não certifica, isoladamente, funcionamento real de PostgreSQL, Nginx ou Docker no Fedora. A verificação efetiva do PostgreSQL ocorre ao subir os contêineres e executar `python -m app.check_postgres`.
+**Validação:** a suíte SQLite cobre o contrato da API. Os testes de integridade e de migração exigem PostgreSQL. O workflow também testa o prontuário com Chromium e a stack Compose.
 
 
 # 1. O sistema em uma página
@@ -36,7 +36,7 @@ O grupo entregou quatro etapas cumulativas:
 
 **Caminho de uma requisição:** navegador → Nginx → FastAPI → SQLAlchemy → PostgreSQL → resposta JSON → interface. O frontend não acessa o banco diretamente; a API é a camada entre os dois.
 
-**Números que importam:** 13 entidades fortes mencionadas nos slides; 22 relacionamentos no EER da apresentação; 20 tabelas no mapeamento; 29 restrições de FK no esquema; 31 setas de FK no desenho relacional (duas restrições têm duas colunas); 8 consultas SQL na Etapa 4. São métricas de representações diferentes, portanto não devem ser somadas.
+**Números que importam:** 13 entidades fortes mencionadas nos slides; 22 relacionamentos no EER da apresentação; 20 tabelas no mapeamento; 28 restrições de FK no esquema; 30 setas de FK no desenho relacional (duas restrições têm duas colunas); 8 consultas SQL na Etapa 4. São métricas de representações diferentes, portanto não devem ser somadas.
 
 **Exemplo central:** o paciente `00000000001` é fictício e pode ter consulta, atendimento supervisionado, medição, medicamento em uso, agendamento, contato de emergência e condição clínica. Isso conecta as áreas do minimundo e justifica a centralidade de `PACIENTE` no EER.
 
@@ -54,7 +54,7 @@ O grupo entregou quatro etapas cumulativas:
 ## 2.2. Processos de acompanhamento
 
 - **Consulta:** ocorrência relacionada a um paciente, profissional e estabelecimento.
-- **Atendimento:** ocorrência realizada por profissional **ou** por estagiário supervisionado; pode referenciar uma consulta e deve corresponder ao mesmo paciente.
+- **Atendimento:** ocorrência realizada por profissional **ou** por estagiário supervisionado, com referência direta ao paciente.
 - **Agendamento de medição:** pertence a paciente e profissional, prevê data, horário e situação (`pendente`, `realizado`, `cancelado`). Pode conter vários tipos de parâmetro, e um parâmetro pode figurar em vários agendamentos.
 - **Medição clínica:** valor observado para determinado parâmetro e paciente. Pode existir sem agendamento (medição avulsa).
 - **Uso de medicamento:** episódio datado que liga paciente a medicamento, com dose, forma, frequência, via e datas de início/término. O mesmo paciente pode registrar mais de um episódio de uso do mesmo remédio.
@@ -72,7 +72,7 @@ O grupo entregou quatro etapas cumulativas:
 | Subclasse deve combinar com o conselho | Trigger PL/pgSQL | CRM/CRF/COREN e impossibilidade de duas subclasses para o mesmo profissional. |
 | Medição agendada deve ser do paciente e parâmetro previstos | Duas FKs compostas em `medicao_clinica` | Funciona quando `id_agendamento` não é nulo. |
 | Todo agendamento prevê ao menos um parâmetro | Participação total no **EER** | **Não é garantida integralmente pelo esquema físico atual**: inserir agendamento e ligação ocorre em operações distintas. |
-| Atendimento que aponta para consulta tem o mesmo paciente | Triggers de integridade | Há validação na inclusão/alteração do atendimento e na alteração de CPF da consulta. |
+| Consulta e atendimento têm existência independente | FKs próprias para paciente | Os dois eventos podem ser cadastrados e recuperados separadamente pelo CPF. |
 | Idade é calculada | Derivação na API | Evita armazenar idade desatualizada. |
 
 **Distinção de prova:** cardinalidade expressa quantos objetos se associam; participação total expressa se a associação é obrigatória para todas as ocorrências. Uma FK na tabela do lado N costuma refletir 1:N, mas não impõe, por si só, que o lado 1 tenha pelo menos um filho.
@@ -165,7 +165,7 @@ Esta tabela foi produzida a partir dos objetos `Table` em `backend/app/schema.py
 |---|---|---|---|
 | `agendamento_medicao` | `id_agendamento` | paciente, profissional_saude | Agenda de parâmetros clínicos para paciente |
 | `agendamento_parametro` | `id_agendamento, id_tipo_parametro` | agendamento_medicao, tipo_parametro | Associação N:N de agenda e parâmetro |
-| `atendimento` | `id_atendimento` | consulta, estagiario, paciente, profissional_saude | Registro de execução ou supervisão |
+| `atendimento` | `id_atendimento` | estagiario, paciente, profissional_saude | Registro de execução ou supervisão |
 | `condicao_saude` | `id_condicao` | — | Catálogo de condições clínicas |
 | `consulta` | `id_consulta` | estabelecimento_saude, paciente, profissional_saude | Consulta vinculada a paciente, profissional e local |
 | `contato_emergencia` | `cpf_paciente` | paciente | Contato dependente do paciente |
@@ -209,7 +209,7 @@ Foi escolha do grupo em função do minimundo que exige CPF das pessoas. Evita c
 3. **CHECK:** que condição deve ser verdadeira para os valores da **própria linha**?
 4. **Trigger:** qual regra precisa consultar outras linhas/tabelas ou reagir a inserções/alterações?
 
-**Exemplo:** `atendimento` tem `id_atendimento` como PK e várias FKs para pessoas/consulta. O `CHECK` de executor garante que exatamente um padrão permitido esteja presente. Um trigger compara o CPF do paciente no atendimento e na consulta vinculada. Esses mecanismos se complementam.
+**Exemplo:** `atendimento` tem `id_atendimento` como PK e FKs para as pessoas que participam do atendimento. O `CHECK` de executor garante que exatamente um padrão permitido esteja presente.
 
 ## 6.2. Regra de executor em atendimento
 
@@ -234,11 +234,11 @@ FOREIGN KEY (id_agendamento, cpf_paciente)
 
 A segunda FK exige uma `UNIQUE(id_agendamento, cpf_paciente)` na tabela alvo, além da PK usual em `id_agendamento`. O primeiro par impede aferir parâmetro não previsto; o segundo impede registrar o valor em CPF diferente do paciente agendado. Quando `id_agendamento` é nulo, a medição é avulsa e as FKs compostas não forçam participação em agenda.
 
-**Pergunta provável:** “Por que as 31 setas não significam 31 FKs?” Porque há 29 **restrições de FK**, duas delas formadas por **duas colunas**. Para contar restrições, examine `ForeignKeyConstraint`; para contar linhas/setas no desenho, o número pode ser outro.
+**Pergunta provável:** “Por que as 30 setas não significam 30 FKs?” Porque há 28 **restrições de FK**, duas delas formadas por **duas colunas**. Para contar restrições, examine `ForeignKeyConstraint`; para contar linhas/setas no desenho, o número pode ser outro.
 
 ## 6.4. Triggers PostgreSQL
 
-O arquivo `backend/sql/02_integrity.sql` define funções e triggers para: validar a subclasse do profissional na inclusão/alteração; rejeitar mudança incompatível de conselho; conferir consistência do paciente entre `atendimento` e `consulta` e impedir alteração da consulta que causaria incoerência com atendimentos já registrados.
+O arquivo `backend/sql/02_integrity.sql` define funções e triggers para: validar a subclasse do profissional na inclusão e alteração e rejeitar mudança incompatível de conselho.
 
 Em `backend/app/db.py`, a rotina de startup cria as tabelas e registra as funções/triggers. O erro previamente encontrado (`incomplete placeholder: '%'`) vinha da execução do SQL PL/pgSQL com `%` por `exec_driver_sql`; a versão corrigida usa `conn.execute(text(executable))`. O `%` é válido no `RAISE EXCEPTION` do PostgreSQL; o problema era a interpretação do driver.
 
@@ -506,15 +506,17 @@ HAVING COUNT(u.id_uso) >= 2;
 
 **Raciocínio:** `HAVING` filtra depois da contagem. O JOIN remove pacientes sem uso, mas isso é irrelevante quando exigimos pelo menos dois.
 
-### T4. Atendimentos que possuem consulta vinculada
+### T4. Consultas no histórico de um paciente
 
 ```sql
-SELECT a.id_atendimento, a.cpf_paciente, c.id_consulta
-FROM atendimento a
-JOIN consulta c ON c.id_consulta = a.id_consulta;
+SELECT c.id_consulta, c.data_realizacao, p.nome_completo
+FROM consulta c
+JOIN profissional_saude p ON p.cpf = c.cpf_profissional
+WHERE c.cpf_paciente = '00000000001'
+ORDER BY c.data_realizacao DESC, c.id_consulta DESC;
 ```
 
-**Raciocínio:** a FK `id_consulta` é opcional; JOIN só mostra registros com ligação. O trigger impede incompatibilidade entre o CPF da consulta e o atendimento.
+**Raciocínio:** a busca filtra as consultas pelo CPF do paciente. O profissional vem da FK registrada na própria consulta.
 
 ### T5. Parâmetros programados por agendamento
 
@@ -762,7 +764,7 @@ docker compose logs --no-color --tail=80 frontend
 
 **Estática (sem PostgreSQL):** inspeção e validação da existência de 20 relações, das PKs e FKs, de arquivos obrigatórios, dos diagramas reconstruídos e de sintaxe. Não simula regras do SGBD.
 
-**Testes locais Python/SQLite:** exercitam endpoints, regras da API, operações CRUD e consultas com base auxiliar. Na revisão do código desta entrega, foi observado o resultado **16 passed** usando `python -m pytest -q` a partir de `backend`. SQLite não executa as funções PL/pgSQL do arquivo de integridade.
+**Testes locais Python/SQLite:** exercitam endpoints, regras da API, operações CRUD e consultas com base auxiliar. Execute `python -m pytest -q` a partir de `backend`. Para as funções PL/pgSQL, execute os testes do PostgreSQL.
 
 **Teste de integração PostgreSQL/Docker:** realizado pela rotina `python -m app.check_postgres` e pelos scripts de apresentação, quando executados em máquina com Docker. É o teste que demonstra a execução real das triggers e a arquitetura dos três serviços. Esse teste **não foi executado neste ambiente de preparação**, portanto não deve ser descrito como concluído sem as evidências do Fedora.
 
@@ -933,9 +935,9 @@ CHECK de uma linha não é adequado para consultar outras tabelas; a trigger ver
 Executor profissional direto exclusivo OU estagiário com supervisor; evita combinações inválidas.
 
 
-**23. Como evitar atendimento referindo consulta de outro paciente?**
+**23. Como consulta e atendimento aparecem no prontuário?**
 
-Triggers verificam coerência entre o CPF do atendimento e da consulta referenciada, incluindo atualização do CPF na consulta.
+O sistema recupera cada relação pelo CPF do paciente. O histórico de consultas inclui uma visão paginada com o profissional e o local.
 
 
 **24. Por que idade não é coluna?**
@@ -1136,7 +1138,7 @@ Faça primeiro sem consultar as respostas. As questões 1–10 tratam dos arquiv
 
 ## 17.2. O que memorizar sem olhar
 
-**Mapa:** paciente no centro; profissionais/estagiários; consultas/atendimentos; agendas/parâmetros/medições; medicamentos/usos; condições/episódios; alergias/exames. **Números:** 20 relações, 29 FKs, oito SQL; 16 testes Python locais observados. **Três exemplos fundamentais:** contato com PK=FK; condição com PK tripla; medição com duas FKs compostas. **Duas restrições especiais:** CHECK de executor e triggers de conselho/consulta. **Uma limitação reconhecida:** participação total de agendamento em `Contém` não totalmente imposta no esquema físico.
+**Mapa:** paciente no centro; profissionais/estagiários; consultas/atendimentos; agendas/parâmetros/medições; medicamentos/usos; condições/episódios; alergias/exames. **Números:** 20 relações, 28 restrições de FK e oito consultas SQL. **Três exemplos fundamentais:** contato com PK=FK; condição com PK tripla; medição com duas FKs compostas. **Duas restrições especiais:** CHECK de executor e gatilhos de conselho e subclasses. **Uma limitação reconhecida:** participação total de agendamento em `Contém` não totalmente imposta no esquema físico.
 
 ## 17.3. Resumo oral de 60 segundos
 
@@ -1194,7 +1196,7 @@ O catálogo seguinte lista, diretamente do SQLAlchemy, os **20 nomes de tabela, 
 
 **Chave primária:** `id_atendimento`.
 
-**Referências FK:** `(cpf_estagiario) → estagiario(cpf)`; `(cpf_paciente) → paciente(cpf)`; `(cpf_profissional_realiza) → profissional_saude(cpf)`; `(cpf_profissional_supervisiona) → profissional_saude(cpf)`; `(id_consulta) → consulta(id_consulta)`.
+**Referências FK:** `(cpf_estagiario) → estagiario(cpf)`; `(cpf_paciente) → paciente(cpf)`; `(cpf_profissional_realiza) → profissional_saude(cpf)`; `(cpf_profissional_supervisiona) → profissional_saude(cpf)`.
 
 | Coluna | Tipo SQLAlchemy | Nula? | PK? |
 |---|---|---|---|
@@ -1205,7 +1207,6 @@ O catálogo seguinte lista, diretamente do SQLAlchemy, os **20 nomes de tabela, 
 | `cpf_profissional_realiza` | `VARCHAR(11)` | sim | não |
 | `cpf_profissional_supervisiona` | `VARCHAR(11)` | sim | não |
 | `cpf_estagiario` | `VARCHAR(11)` | sim | não |
-| `id_consulta` | `INTEGER` | sim | não |
 
 **Outras restrições nomeadas:** `ck_atendimento_executor`.
 

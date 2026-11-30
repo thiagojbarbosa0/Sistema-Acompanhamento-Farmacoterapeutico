@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="color-scheme" content="light" />
   <title>AcompanhaFarma • Grupo 3</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=2" />
 </head>
 <body>
   <div class="layout">
@@ -23,6 +23,22 @@
         <section id="overview" class="overview">
           <div id="statCards" class="stats"></div>
           <div class="two-col"><div class="panel"><div class="panel-h"><h2>Explorar módulos</h2><p>Cadastros e histórico clínico</p></div><div id="quickModules" class="quick-modules"></div></div><div class="panel"><div class="panel-h"><h2>Prontuário do paciente</h2><p>Consulte os registros relacionados em uma única visualização.</p></div><label for="patientSelect">Paciente</label><div class="inline-group"><select id="patientSelect"><option value="">Selecione um paciente</option></select><button id="loadRecord" class="secondary">Consultar</button></div><div id="patientSummary" class="patient-summary muted">Selecione um paciente para visualizar seu histórico.</div></div></div>
+          <section id="consultationHistory" class="panel overview-panel hidden" aria-labelledby="consultationHistoryTitle">
+            <div class="panel-h"><h2 id="consultationHistoryTitle">Histórico de consultas</h2></div>
+            <p id="historyStatus" class="muted" role="status" aria-live="polite"></p>
+            <div id="historyResults" class="hidden">
+              <div class="table-wrap">
+                <table aria-labelledby="consultationHistoryTitle">
+                  <thead><tr><th>Data e hora</th><th>Profissional</th><th>Estabelecimento</th><th>Especialidade</th></tr></thead>
+                  <tbody id="historyRows"></tbody>
+                </table>
+              </div>
+              <div class="pager history-pager">
+                <button id="historyPrevious" class="small secondary" aria-label="Página anterior de consultas">Anterior</button>
+                <button id="historyNext" class="small secondary" aria-label="Próxima página de consultas">Próxima</button>
+              </div>
+            </div>
+          </section>
           <div class="panel" style="margin-top:22px"><div class="panel-h"><h2>Consultas SQL aplicadas</h2><p>Resultados obtidos por JOIN, filtros, comparação com referências e agregação.</p></div><div class="report-grid"><div><h3>Agendamentos pendentes</h3><div id="reportAppointments" class="report-content muted">Carregando…</div></div><div><h3>Tratamentos ativos</h3><div id="reportTreatments" class="report-content muted">Carregando…</div></div><div><h3>Medições fora da faixa cadastrada</h3><div id="reportMeasurements" class="report-content muted">Carregando…</div></div></div><p class="fineprint">Faixas de referência são configuráveis e têm função demonstrativa. Não representam diagnóstico médico.</p></div>
         </section>
         <section id="listing" class="hidden"><div class="panel"><div class="toolbar"><label class="search-box"><span>⌕</span><input id="search" placeholder="Pesquisar na tabela carregada" aria-label="Pesquisar registros" /></label><div class="pager"><span id="listCount"></span><button id="prevPage" class="small secondary">Anterior</button><button id="nextPage" class="small secondary">Próxima</button></div></div><div class="table-wrap"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div><div id="empty" class="empty hidden">Ainda não há registros aqui. Use “Novo registro” para começar.</div></div><p class="fineprint">Todos os registros são persistidos no banco de dados. As exclusões podem ser bloqueadas para preservar vínculos clínicos.</p></section>
@@ -30,6 +46,6 @@
     </main>
   </div>
   <dialog id="editor"><form id="editorForm"><div class="dialog-header"><div><div class="eyebrow">CADASTRO</div><h2 id="editorTitle">Novo registro</h2></div><button type="button" id="closeDialog" class="icon-btn" aria-label="Fechar">×</button></div><div id="formFields" class="form-grid"></div><p id="formError" class="form-error" role="alert" aria-live="assertive"></p><div class="dialog-footer"><button type="button" id="cancelDialog" class="secondary">Cancelar</button><button type="submit" class="primary">Salvar alterações</button></div></form></dialog>
-  <script src="/app.js" defer></script>
+  <script src="/app.js?v=2" defer></script>
 </body>
 </html>

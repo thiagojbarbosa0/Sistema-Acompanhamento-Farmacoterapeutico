@@ -248,14 +248,12 @@ CREATE TABLE atendimento (
 	cpf_profissional_realiza VARCHAR(11), 
 	cpf_profissional_supervisiona VARCHAR(11), 
 	cpf_estagiario VARCHAR(11), 
-	id_consulta INTEGER, 
 	PRIMARY KEY (id_atendimento), 
 	CONSTRAINT ck_atendimento_executor CHECK (((cpf_profissional_realiza IS NOT NULL AND cpf_estagiario IS NULL AND cpf_profissional_supervisiona IS NULL) OR (cpf_profissional_realiza IS NULL AND cpf_estagiario IS NOT NULL AND cpf_profissional_supervisiona IS NOT NULL))), 
 	FOREIGN KEY(cpf_paciente) REFERENCES paciente (cpf) ON DELETE RESTRICT, 
 	FOREIGN KEY(cpf_profissional_realiza) REFERENCES profissional_saude (cpf) ON DELETE RESTRICT, 
 	FOREIGN KEY(cpf_profissional_supervisiona) REFERENCES profissional_saude (cpf) ON DELETE RESTRICT, 
-	FOREIGN KEY(cpf_estagiario) REFERENCES estagiario (cpf) ON DELETE RESTRICT, 
-	FOREIGN KEY(id_consulta) REFERENCES consulta (id_consulta) ON DELETE RESTRICT
+	FOREIGN KEY(cpf_estagiario) REFERENCES estagiario (cpf) ON DELETE RESTRICT
 );
 
 

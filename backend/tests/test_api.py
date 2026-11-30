@@ -19,8 +19,8 @@ def test_realistic_full_workflow_and_integrity(client):
     add(client,'farmaceutico',{'cpf_profissional':pid})
     estag=add(client,'estagiario',{'nome_completo':'Estagiária Teste','cpf':'34567890123','instituicao_ensino':'Instituição Fictícia','curso_formacao':'Farmácia'})
     local=add(client,'estabelecimento_saude',{'nome_estabelecimento':'Clínica Simulada','tipo_atendimento':'público'})
-    consulta=add(client,'consulta',{'data_realizacao':'2026-10-28T09:00:00','cpf_paciente':idp,'cpf_profissional':pid,'id_estabelecimento':local['id_estabelecimento']})
-    atendimento=add(client,'atendimento',{'data_atendimento':'2026-10-28T09:00:00','cpf_paciente':idp,'cpf_estagiario':estag['cpf'],'cpf_profissional_supervisiona':pid,'id_consulta':consulta['id_consulta']})
+    add(client,'consulta',{'data_realizacao':'2026-10-28T09:00:00','cpf_paciente':idp,'cpf_profissional':pid,'id_estabelecimento':local['id_estabelecimento']})
+    atendimento=add(client,'atendimento',{'data_atendimento':'2026-10-28T09:00:00','cpf_paciente':idp,'cpf_estagiario':estag['cpf'],'cpf_profissional_supervisiona':pid})
     assert atendimento['cpf_profissional_realiza'] is None
     fail=client.post('/api/atendimento',json={'data_atendimento':'2026-10-28T09:00:00','cpf_paciente':idp,'cpf_estagiario':estag['cpf']})
     assert fail.status_code==422
@@ -102,3 +102,47 @@ def test_metadata_unique_pk_and_contact_contract(client):
         assert spec['primary_key'],name
         assert all(x['name']!='id_contato' for x in spec['fields']),name
     assert client.get('/api/resultado_exame/999999999').status_code==404
+
+
+def test_independent_consultations_and_paginated_patient_history(client):
+    patient = '90000000101'
+    other = '90000000102'
+    professional = '90000000103'
+    for cpf in (patient, other):
+        add(client, 'paciente', {'cpf': cpf, 'nome_completo': 'Paciente histórico fictício',
+                                'data_nascimento': '1990-01-01'})
+    add(client, 'profissional_saude', {'cpf': professional, 'nome_completo': 'Profissional histórico',
+                                      'numero_registro': 'TEST-HIST', 'conselho_registro': 'CRM'})
+    location = add(client, 'estabelecimento_saude', {'nome_estabelecimento': 'Local histórico',
+                                                    'tipo_atendimento': 'público'})
+    history_url = f'/api/prontuario/{patient}/consultas'
+    assert client.get(history_url).json()['total'] == 0
+    assert client.get('/api/prontuario/90000000104/consultas').status_code == 404
+
+    consultation = {'data_realizacao': '2026-11-30T09:00:00', 'cpf_paciente': patient,
+                    'cpf_profissional': professional, 'id_estabelecimento': location['id_estabelecimento']}
+    items = [add(client, 'consulta', consultation) for _ in range(31)]
+    add(client, 'consulta', {**consultation, 'cpf_paciente': other})
+    record_url = f'/api/prontuario/{patient}'
+    before = client.get(record_url).json()
+    assert len(before['consulta']) == 31 and before['atendimento'] == []
+    summary = client.get(record_url, params={'incluir_consultas': 'false'}).json()
+    assert 'consulta' not in summary and summary['atendimento'] == []
+
+    encounter = {'data_atendimento': '2026-11-30T10:00:00', 'cpf_paciente': patient,
+                 'cpf_profissional_realiza': professional}
+    add(client, 'atendimento', {**encounter, 'id_consulta': items[0]['id_consulta']}, status=422)
+    saved = add(client, 'atendimento', encounter)
+    assert 'id_consulta' not in saved
+    url = f"/api/atendimento/{saved['id_atendimento']}"
+    assert client.patch(url, json={'id_consulta': None}).status_code == 422
+
+    after = client.get(record_url).json()
+    assert after['consulta'] == before['consulta'] and after['atendimento'] == [saved]
+    first = client.get(history_url, params={'limit': 30}).json()
+    second = client.get(history_url, params={'limit': 30, 'offset': 30}).json()
+    expected_ids = [item['id_consulta'] for item in reversed(items)]
+    assert first['total'] == second['total'] == 31
+    assert [item['id_consulta'] for item in first['items'] + second['items']] == expected_ids
+    assert second['items'][0]['profissional'] == 'Profissional histórico'
+    assert second['items'][0]['estabelecimento'] == 'Local histórico'

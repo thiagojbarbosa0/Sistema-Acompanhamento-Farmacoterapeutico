@@ -1,10 +1,10 @@
 # Cartão de bolso — Acompanhamento Farmacoterapêutico
 
-**Sistema:** EER Chen → mapeamento relacional → PostgreSQL 16/FastAPI → frontend/Nginx. 20 tabelas, 29 FKs, oito consultas. 16 testes Python locais passaram na revisão; PostgreSQL deve ser validado no Fedora.
+**Sistema:** EER Chen → mapeamento relacional → PostgreSQL 16/FastAPI → frontend/Nginx. 20 tabelas, 28 restrições de FK, oito consultas SQL. A validação inclui pytest, integridade e migração do PostgreSQL e teste do prontuário no navegador.
 
 **Três decisões para defender:** CPF é PK de paciente/profissional/estagiário; contato tem PK=FK (0..1 por paciente); paciente_condicao tem PK (CPF, condição, data_inicio) para recorrências.
 
-**Integridade:** CHECK do atendimento = profissional sozinho OU estagiário+supervisor. Trigger de conselho e coerência consulta/atendimento. Medição agendada usa FKs compostas para CPF e parâmetro previstos. Participação mínima de um parâmetro por agendamento está no EER, mas não é plenamente imposta pelo banco.
+**Integridade:** CHECK do atendimento = profissional sozinho OU estagiário+supervisor. Gatilhos de conselho e subclasses. Consultas e atendimentos têm referência própria ao paciente. Medição agendada usa FKs compostas para CPF e parâmetro previstos. Participação mínima de um parâmetro por agendamento está no EER, mas não é plenamente imposta pelo banco.
 
 **SQL:** JOIN só correspondências; LEFT JOIN mantém sem correspondência; COUNT(coluna da direita) retorna 0 nos sem vínculo; HAVING filtra grupos; NULL usa IS NULL; Q8 conta episódios de uso, não medicamentos distintos.
 

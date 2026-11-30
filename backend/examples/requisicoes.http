@@ -18,6 +18,9 @@ GET {{base}}/api/stats
 ### Prontuário
 GET {{base}}/api/prontuario/90000000001
 
+### Consultas do paciente — página com detalhes
+GET {{base}}/api/prontuario/90000000001/consultas?limit=10&offset=0
+
 ### CONDICAO_SAUDE — listar
 GET {{base}}/api/condicao_saude
 

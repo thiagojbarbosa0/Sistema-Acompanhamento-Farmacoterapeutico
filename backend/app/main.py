@@ -159,7 +159,7 @@ def stats():
 
 
 @app.get('/api/prontuario/{patient_id}')
-def prontuario(patient_id: str):
+def prontuario(patient_id: str, incluir_consultas: bool = True):
     with engine.connect() as conn:
         p = conn.execute(select(paciente).where(paciente.c.cpf == patient_id)).first()
         if p is None: raise HTTPException(404, 'Paciente não encontrado')
@@ -171,9 +171,35 @@ def prontuario(patient_id: str):
         age = (today.year - birth.year - ((today.month, today.day) < (birth.month, birth.day)))
         info = {'paciente': jsonable_encoder(dict(p._mapping)), 'idade': age}
         for name in related:
+            if name == 'consulta' and not incluir_consultas:
+                continue
             t = TABLES[name]
             info[name] = rows(conn.execute(select(t).where(t.c.cpf_paciente == patient_id).limit(1000)))
         return info
+
+
+@app.get('/api/prontuario/{patient_id}/consultas')
+def consultas_do_paciente(patient_id: str, limit: int = Query(10, ge=1, le=100),
+                          offset: int = Query(0, ge=0)):
+    consulta = TABLES['consulta']
+    profissional = TABLES['profissional_saude']
+    estabelecimento = TABLES['estabelecimento_saude']
+    patient_filter = consulta.c.cpf_paciente == patient_id
+    query = (
+        select(consulta, profissional.c.nome_completo.label('profissional'),
+               estabelecimento.c.nome_estabelecimento.label('estabelecimento'))
+        .join(profissional, consulta.c.cpf_profissional == profissional.c.cpf)
+        .join(estabelecimento, consulta.c.id_estabelecimento == estabelecimento.c.id_estabelecimento)
+        .where(patient_filter)
+        .order_by(consulta.c.data_realizacao.desc(), consulta.c.id_consulta.desc())
+        .limit(limit).offset(offset)
+    )
+    with engine.connect() as conn:
+        if conn.execute(select(paciente.c.cpf).where(paciente.c.cpf == patient_id)).first() is None:
+            raise HTTPException(404, 'Paciente não encontrado')
+        items = rows(conn.execute(query))
+        total = conn.execute(select(func.count()).select_from(consulta).where(patient_filter)).scalar_one()
+    return {'items': items, 'total': total, 'limit': limit, 'offset': offset}
 
 
 @app.get('/api/relatorios/medicoes-fora-faixa')

@@ -33,11 +33,18 @@ if is_sqlite:
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 def initialize():
-    metadata.create_all(engine)
-    if engine.dialect.name == 'postgresql':
-        # Idempotent function/trigger definitions, executed after table creation.
-        sql = (Path(__file__).resolve().parent.parent / 'sql' / '02_integrity.sql').read_text()
-        with engine.begin() as conn:
+    with engine.begin() as conn:
+        postgres = conn.dialect.name == 'postgresql'
+        if postgres:
+            # Serializa a criação do esquema e a migração entre processos da aplicação.
+            conn.execute(text("SELECT pg_advisory_xact_lock(1741835631, 1)"))
+        metadata.create_all(conn)
+        if postgres:
+            sql_dir = Path(__file__).resolve().parent.parent / 'sql'
+            migration = sql_dir / '04_desvincular_consulta_atendimento.sql'
+            conn.execute(text(migration.read_text(encoding='utf-8')))
+
+            sql = (sql_dir / '02_integrity.sql').read_text(encoding='utf-8')
             for statement in sql.split('-- STATEMENT --'):
                 executable = '\n'.join(line for line in statement.splitlines()
                                        if not line.lstrip().startswith('--')).strip()
