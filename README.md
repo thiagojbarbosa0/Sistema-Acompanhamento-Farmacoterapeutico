@@ -11,6 +11,7 @@ O projeto reúne cadastro de pacientes, profissionais, consultas, atendimentos, 
 - **Revisão rápida:** `estudo/CARTAO_DE_BOLSO.md`.
 - **Conferência operacional:** `estudo/CHECKLIST_APRESENTACAO.md`.
 - **Demonstração:** `docs/ROTEIRO_APRESENTACAO.md` e `docs/EXECUCAO_E_DEMONSTRACAO.md`.
+- **Falas para oito integrantes:** `docs/ROTEIRO_8_PESSOAS.md`.
 - **Consultas no terminal sem escrita no banco:** `bash scripts/CONSULTAS_TERMINAL_FEDORA.sh`.
 
 **Importante:** os XMLs draw.io nesta revisão permanecem **reconstruções**, não os diagramas originais; confirmar com os desenhos autênticos se disponíveis. Os relatórios e slides da entrega original podem descrever o modelo anterior. Consulte os XMLs, o dicionário e o esquema para a revisão atual.
