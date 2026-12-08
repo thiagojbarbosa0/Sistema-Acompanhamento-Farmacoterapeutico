@@ -23,7 +23,7 @@ Cada tabela tem exatamente uma declaração de chave primária, embora ela possa
 | `uso_medicamento` | Episódios de uso com datas e doses | `id_uso` | cpf_paciente -> paciente.cpf, cpf_profissional -> profissional_saude.cpf, id_medicamento -> medicamento.id_medicamento |
 | `agendamento_parametro` | Parâmetros planejados para a coleta | `id_agendamento, id_tipo_parametro` | id_agendamento -> agendamento_medicao.id_agendamento, id_tipo_parametro -> tipo_parametro.id_tipo_parametro |
 | `atendimento` | Atendimento direto ou supervisionado | `id_atendimento` | cpf_estagiario -> estagiario.cpf, cpf_paciente -> paciente.cpf, cpf_profissional_realiza -> profissional_saude.cpf, cpf_profissional_supervisiona -> profissional_saude.cpf |
-| `medicao_clinica` | Valores clínicos aferidos | `id_medicao` | cpf_paciente -> agendamento_medicao.cpf_paciente, cpf_paciente -> paciente.cpf, id_agendamento -> agendamento_medicao.id_agendamento, id_agendamento -> agendamento_parametro.id_agendamento, id_tipo_parametro -> agendamento_parametro.id_tipo_parametro, id_tipo_parametro -> tipo_parametro.id_tipo_parametro |
+| `medicao_clinica` | Valores clínicos aferidos | `id_medicao` | `cpf_paciente` → `paciente.cpf`; `id_tipo_parametro` → `tipo_parametro.id_tipo_parametro`; (`id_agendamento`, `cpf_paciente`) → (`agendamento_medicao.id_agendamento`, `agendamento_medicao.cpf_paciente`); (`id_agendamento`, `id_tipo_parametro`) → (`agendamento_parametro.id_agendamento`, `agendamento_parametro.id_tipo_parametro`) |
 
 ## Atributos de cada relação
 

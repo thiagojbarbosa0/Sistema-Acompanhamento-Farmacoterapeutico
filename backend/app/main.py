@@ -211,7 +211,10 @@ def medicoes_fora_faixa(limit: int = Query(100, ge=1, le=500)):
                   t.c.unidade_medida,t.c.valor_ref_min,t.c.valor_ref_max,m.c.data_hora)
            .join(t,m.c.id_tipo_parametro==t.c.id_tipo_parametro)
            .join(p,m.c.cpf_paciente==p.c.cpf)
-           .where((m.c.valor<t.c.valor_ref_min)|(m.c.valor>t.c.valor_ref_max))
+           .where(
+               ((t.c.valor_ref_min.is_not(None)) & (m.c.valor < t.c.valor_ref_min))
+               | ((t.c.valor_ref_max.is_not(None)) & (m.c.valor > t.c.valor_ref_max))
+           )
            .order_by(m.c.data_hora.desc()).limit(limit))
     with engine.connect() as conn: return {'items':rows(conn.execute(query))}
 

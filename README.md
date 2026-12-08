@@ -9,6 +9,9 @@ O projeto reúne cadastro de pacientes, profissionais, consultas, atendimentos, 
 
 - **Guia técnico atualizado:** [Guia de estudos em Markdown](estudo/GUIA_COMPLETO_DE_ESTUDOS.md), com EER/Chen, 20 tabelas, 28 restrições de FK, Q1–Q8, arquitetura e exercícios com gabarito. As versões PDF e DOCX registram a entrega anterior.
 - **Revisão rápida:** `estudo/CARTAO_DE_BOLSO.md`.
+- **Revisão técnica e pendências:** `docs/REVISAO_FINAL_E_PENDENCIAS.md`.
+- **Roteiro de demonstração:** `docs/ROTEIRO_DE_DEMONSTRACAO_FINAL.md`.
+- **Checklist de entrega:** `docs/CHECKLIST_ENTREGA_FINAL.md`.
 - **Conferência operacional:** `estudo/CHECKLIST_APRESENTACAO.md`.
 - **Demonstração:** `docs/ROTEIRO_APRESENTACAO.md` e `docs/EXECUCAO_E_DEMONSTRACAO.md`.
 - **Falas para oito integrantes:** `docs/ROTEIRO_8_PESSOAS.md`.

@@ -13,7 +13,8 @@ SELECT p.nome_completo, t.nome_tipo, m.valor, t.valor_ref_min, t.valor_ref_max, 
 FROM medicao_clinica m
 JOIN paciente p ON p.cpf = m.cpf_paciente
 JOIN tipo_parametro t ON t.id_tipo_parametro = m.id_tipo_parametro
-WHERE m.valor < t.valor_ref_min OR m.valor > t.valor_ref_max
+WHERE (t.valor_ref_min IS NOT NULL AND m.valor < t.valor_ref_min)
+   OR (t.valor_ref_max IS NOT NULL AND m.valor > t.valor_ref_max)
 ORDER BY m.data_hora DESC;
 
 -- Q3: Medicamentos em uso (recorte temporal de dois períodos).

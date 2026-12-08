@@ -67,3 +67,51 @@ def test_age_is_derived_from_birth_date(client):
     age = today.year - birthday.year - ((today.month, today.day)<(birthday.month, birthday.day))
     assert data.json()['idade'] == age
     assert 'idade' not in p.json()
+
+# Revisão técnica final 2026-12-08: referências unilaterais de parâmetros.
+def test_measurements_outside_one_sided_reference_ranges(client):
+    from uuid import uuid4
+    suffix = str(uuid4().int % 10_000_000_000).zfill(10)
+    cpf = '8' + suffix
+
+    def create(table, payload):
+        response = client.post('/api/' + table, json=payload)
+        assert response.status_code == 201, (table, response.status_code, response.text)
+        return response.json()
+
+    patient = create('paciente', {
+        'nome_completo': 'Paciente fictício — teste de limites unilaterais',
+        'data_nascimento': '1990-01-01', 'cpf': cpf,
+    })
+    minimum = create('tipo_parametro', {
+        'nome_tipo': 'Limite mínimo unilateral ' + suffix,
+        'unidade_medida': 'un', 'valor_ref_min': 10,
+    })
+    maximum = create('tipo_parametro', {
+        'nome_tipo': 'Limite máximo unilateral ' + suffix,
+        'unidade_medida': 'un', 'valor_ref_max': 20,
+    })
+
+    def measurement(parameter, value, minute):
+        return create('medicao_clinica', {
+            'valor': value, 'data_hora': f'2026-12-08T10:{minute:02d}:00',
+            'cpf_paciente': patient['cpf'],
+            'id_tipo_parametro': parameter['id_tipo_parametro'],
+        })
+
+    below_minimum = measurement(minimum, 9, 1)
+    inside_minimum = measurement(minimum, 10, 2)
+    above_maximum = measurement(maximum, 21, 3)
+    inside_maximum = measurement(maximum, 20, 4)
+
+    response = client.get('/api/relatorios/medicoes-fora-faixa')
+    assert response.status_code == 200, response.text
+    returned_ids = {item['id_medicao'] for item in response.json()['items']}
+    own_ids = {
+        below_minimum['id_medicao'], inside_minimum['id_medicao'],
+        above_maximum['id_medicao'], inside_maximum['id_medicao'],
+    }
+    assert returned_ids & own_ids == {
+        below_minimum['id_medicao'], above_maximum['id_medicao'],
+    }
+
